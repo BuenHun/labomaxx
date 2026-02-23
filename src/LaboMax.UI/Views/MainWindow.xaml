@@ -1,0 +1,120 @@
+<Window x:Class="LaboMax.UI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LaboMax - Autonomous Work Agent"
+        Width="1280"
+        Height="800"
+        MinWidth="800"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <Style x:Key="NavButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#CCCCCC"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="Margin" Value="8,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#333333"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Title Bar -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Background="#1E1E1E" Height="48">
+            <Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="16,0">
+                    <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="{StaticResource LaboMaxAccentBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="LaboMax" FontSize="16" FontWeight="SemiBold" Foreground="White" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0">
+                    <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="{StaticResource LaboMaxSuccessBrush}"/>
+                    <TextBlock x:Name="StatusText" Text="Running" Foreground="White" Margin="8,0,0,0" FontSize="12" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Navigation Pane -->
+        <Border Grid.Row="1" Grid.Column="0" Background="#252525">
+            <StackPanel Margin="0,12">
+                <Button x:Name="DashboardBtn" Click="NavButton_Click" Tag="Dashboard" Style="{StaticResource NavButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
+                        <TextBlock Text="Dashboard" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="JobsBtn" Click="NavButton_Click" Tag="Jobs" Style="{StaticResource NavButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
+                        <TextBlock Text="Jobs" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="PluginsBtn" Click="NavButton_Click" Tag="Plugins" Style="{StaticResource NavButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74C;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
+                        <TextBlock Text="Plugins" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="LogsBtn" Click="NavButton_Click" Tag="Logs" Style="{StaticResource NavButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
+                        <TextBlock Text="Logs" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="SafetyBtn" Click="NavButton_Click" Tag="Safety" Style="{StaticResource NavButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE83D;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
+                        <TextBlock Text="Safety Budget" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </Button>
+
+                <Separator Margin="16,20"/>
+
+                <Button x:Name="HealthBtn" Click="NavButton_Click" Tag="Health" Style="{StaticResource NavButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEB51;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
+                        <TextBlock Text="Health" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="SettingsBtn" Click="NavButton_Click" Tag="Settings" Style="{StaticResource NavButtonStyle}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="24"/>
+                        <TextBlock Text="Settings" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- Main Content -->
+        <Frame x:Name="MainFrame" Grid.Row="1" Grid.Column="1" NavigationUIVisibility="Hidden" Background="#1A1A1A"/>
+    </Grid>
+</Window>

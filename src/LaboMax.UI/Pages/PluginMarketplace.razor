@@ -1,0 +1,306 @@
+@page "/plugins/marketplace"
+@using LaboMax.UI.Services
+@inject IPluginMarketplaceService MarketplaceService
+@inject NavigationManager Navigation
+
+<PageTitle>LaboMax - 플러그인 마켓플레이스</PageTitle>
+
+<div class="marketplace">
+    <!-- 헤더 -->
+    <header class="marketplace-header">
+        <div class="header-content">
+            <h1>플러그인 마켓플레이스</h1>
+            <p class="subtitle">LaboMax 기능을 확장하는 플러그인을 찾아보세요</p>
+        </div>
+
+        <!-- 검색 -->
+        <div class="search-section">
+            <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+                <input type="text"
+                       data-testid="plugin-search"
+                       placeholder="플러그인 검색..."
+                       @bind="_searchQuery"
+                       @bind:event="oninput"
+                       @onkeyup="OnSearchChanged" />
+            </div>
+        </div>
+    </header>
+
+    <div class="marketplace-content">
+        <!-- 사이드바: 카테고리 -->
+        <aside class="sidebar">
+            <h3>카테고리</h3>
+            <ul class="category-list">
+                <li class="@(_selectedCategory == null ? "active" : "")"
+                    @onclick="() => SelectCategory(null)">
+                    <span class="category-icon">📦</span>
+                    전체
+                    <span class="count">@_plugins.Count</span>
+                </li>
+                @foreach (var category in _categories)
+                {
+                    <li class="@(_selectedCategory == category.Key ? "active" : "")"
+                        data-testid="category-@category.Key"
+                        @onclick="() => SelectCategory(category.Key)">
+                        <span class="category-icon">@category.Value.Icon</span>
+                        @category.Value.Name
+                        <span class="count">@GetCategoryCount(category.Key)</span>
+                    </li>
+                }
+            </ul>
+
+            <h3>필터</h3>
+            <div class="filters">
+                <label class="filter-option">
+                    <input type="checkbox" @bind="_showInstalled" @bind:event="oninput" />
+                    설치된 플러그인만
+                </label>
+                <label class="filter-option">
+                    <input type="checkbox" @bind="_showFree" @bind:event="oninput" />
+                    무료 플러그인만
+                </label>
+            </div>
+        </aside>
+
+        <!-- 메인: 플러그인 그리드 -->
+        <main class="plugin-grid-section">
+            <!-- 정렬 옵션 -->
+            <div class="sort-bar">
+                <span class="result-count">@FilteredPlugins.Count()개 플러그인</span>
+                <select @bind="_sortBy" class="sort-select">
+                    <option value="popular">인기순</option>
+                    <option value="recent">최신순</option>
+                    <option value="name">이름순</option>
+                    <option value="rating">평점순</option>
+                </select>
+            </div>
+
+            <!-- 플러그인 카드 그리드 -->
+            @if (!FilteredPlugins.Any())
+            {
+                <div class="empty-state">
+                    <svg class="empty-icon" viewBox="0 0 24 24">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                    </svg>
+                    <p>검색 결과가 없습니다</p>
+                </div>
+            }
+            else
+            {
+                <div class="plugin-grid">
+                    @foreach (var plugin in FilteredPlugins)
+                    {
+                        <div class="plugin-card" @onclick="() => ViewPlugin(plugin.Id)">
+                            <div class="plugin-icon">
+                                @if (!string.IsNullOrEmpty(plugin.IconUrl))
+                                {
+                                    <img src="@plugin.IconUrl" alt="@plugin.Name" />
+                                }
+                                else
+                                {
+                                    <span class="default-icon">@plugin.Name[0]</span>
+                                }
+                            </div>
+
+                            <div class="plugin-info">
+                                <h3 class="plugin-name">@plugin.Name</h3>
+                                <p class="plugin-author">by @plugin.Author</p>
+                                <p class="plugin-description">@plugin.Description</p>
+
+                                <div class="plugin-meta">
+                                    <span class="rating">
+                                        <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                        @plugin.Rating.ToString("F1")
+                                    </span>
+                                    <span class="downloads">
+                                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                                        @FormatDownloads(plugin.Downloads)
+                                    </span>
+                                </div>
+
+                                <div class="plugin-tags">
+                                    @foreach (var tag in plugin.Tags.Take(3))
+                                    {
+                                        <span class="tag">@tag</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="plugin-actions">
+                                @if (plugin.IsInstalled)
+                                {
+                                    <span class="installed-badge">설치됨</span>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-primary btn-sm"
+                                            @onclick:stopPropagation="true"
+                                            @onclick="() => InstallPlugin(plugin)">
+                                        @(plugin.IsFree ? "설치" : $"₩{plugin.Price:N0}")
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </main>
+    </div>
+</div>
+
+<!-- 설치 확인 다이얼로그 -->
+@if (_showInstallDialog)
+{
+    <div class="modal-overlay" @onclick="CloseInstallDialog">
+        <div class="confirm-dialog" @onclick:stopPropagation="true">
+            <h3>플러그인 설치</h3>
+            <p><strong>@_selectedPlugin?.Name</strong>을(를) 설치하시겠습니까?</p>
+
+            @if (_selectedPlugin?.RequiredPermissions?.Any() == true)
+            {
+                <div class="permissions-section">
+                    <h4>필요한 권한:</h4>
+                    <ul>
+                        @foreach (var perm in _selectedPlugin.RequiredPermissions)
+                        {
+                            <li>@perm</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <div class="dialog-actions">
+                <button class="btn btn-secondary" @onclick="CloseInstallDialog">취소</button>
+                <button class="btn btn-primary" @onclick="ConfirmInstall">
+                    @(_isInstalling ? "설치 중..." : "설치")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<PluginInfo> _plugins = new();
+    private string _searchQuery = "";
+    private string? _selectedCategory = null;
+    private string _sortBy = "popular";
+    private bool _showInstalled = false;
+    private bool _showFree = false;
+
+    private bool _showInstallDialog = false;
+    private PluginInfo? _selectedPlugin = null;
+    private bool _isInstalling = false;
+
+    private readonly Dictionary<string, (string Name, string Icon)> _categories = new()
+    {
+        ["communication"] = ("커뮤니케이션", "💬"),
+        ["productivity"] = ("생산성", "⚡"),
+        ["automation"] = ("자동화", "🤖"),
+        ["data"] = ("데이터", "📊"),
+        ["development"] = ("개발", "💻"),
+        ["integration"] = ("통합", "🔗")
+    };
+
+    private IEnumerable<PluginInfo> FilteredPlugins => _plugins
+        .Where(p => string.IsNullOrEmpty(_searchQuery) ||
+                    p.Name.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase) ||
+                    p.Description.Contains(_searchQuery, StringComparison.OrdinalIgnoreCase))
+        .Where(p => _selectedCategory == null || p.Category == _selectedCategory)
+        .Where(p => !_showInstalled || p.IsInstalled)
+        .Where(p => !_showFree || p.IsFree)
+        .OrderByDescending(p => _sortBy switch
+        {
+            "popular" => p.Downloads,
+            "rating" => (int)(p.Rating * 100),
+            _ => 0
+        })
+        .ThenBy(p => _sortBy == "name" ? p.Name : "")
+        .ThenByDescending(p => _sortBy == "recent" ? p.UpdatedAt : DateTimeOffset.MinValue);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPlugins();
+    }
+
+    private async Task LoadPlugins()
+    {
+        _plugins = await MarketplaceService.GetAvailablePluginsAsync();
+    }
+
+    private void SelectCategory(string? category)
+    {
+        _selectedCategory = category;
+        if (category != null)
+        {
+            Navigation.NavigateTo($"/plugins/marketplace?category={category}", forceLoad: false);
+        }
+        else
+        {
+            Navigation.NavigateTo("/plugins/marketplace", forceLoad: false);
+        }
+    }
+
+    private int GetCategoryCount(string category)
+    {
+        return _plugins.Count(p => p.Category == category);
+    }
+
+    private void OnSearchChanged()
+    {
+        StateHasChanged();
+    }
+
+    private void ViewPlugin(string pluginId)
+    {
+        Navigation.NavigateTo($"/plugins/{pluginId}");
+    }
+
+    private void InstallPlugin(PluginInfo plugin)
+    {
+        _selectedPlugin = plugin;
+        _showInstallDialog = true;
+    }
+
+    private void CloseInstallDialog()
+    {
+        _showInstallDialog = false;
+        _selectedPlugin = null;
+    }
+
+    private async Task ConfirmInstall()
+    {
+        if (_selectedPlugin == null) return;
+
+        _isInstalling = true;
+        StateHasChanged();
+
+        try
+        {
+            await MarketplaceService.InstallPluginAsync(_selectedPlugin.Id);
+            _selectedPlugin.IsInstalled = true;
+            CloseInstallDialog();
+        }
+        catch (Exception ex)
+        {
+            // 에러 처리
+            Console.WriteLine($"Install failed: {ex.Message}");
+        }
+        finally
+        {
+            _isInstalling = false;
+        }
+    }
+
+    private static string FormatDownloads(int downloads)
+    {
+        return downloads switch
+        {
+            >= 1000000 => $"{downloads / 1000000.0:F1}M",
+            >= 1000 => $"{downloads / 1000.0:F1}K",
+            _ => downloads.ToString()
+        };
+    }
+}

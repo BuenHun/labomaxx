@@ -1,0 +1,86 @@
+# Build outputs
+bin/
+obj/
+out/
+artifacts/
+publish/
+TestResults/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+*.sln.iml
+
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment
+.env
+.env.local
+.env.*.local
+appsettings.Development.json
+appsettings.Local.json
+
+# Secrets
+*.pfx
+*.key
+*.pem
+secrets/
+credentials/
+
+# Test coverage
+coverage/
+*.coverage
+*.coveragexml
+lcov.info
+
+# Node (for Playwright)
+node_modules/
+
+# Python (for scripts)
+__pycache__/
+*.pyc
+.venv/
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Playwright
+playwright-report/
+test-results/
+
+# Misc
+*.tmp
+*.temp
+*.bak
+*.swp
+*~

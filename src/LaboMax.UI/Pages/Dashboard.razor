@@ -1,0 +1,354 @@
+@page "/"
+@page "/dashboard"
+@using LaboMax.UI.Components
+@using LaboMax.UI.Services
+@inject IDashboardService DashboardService
+@inject IJobService JobService
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
+
+<PageTitle>LaboMax - Dashboard</PageTitle>
+
+<div class="dashboard">
+    <!-- Header -->
+    <header class="dashboard-header">
+        <div class="header-left">
+            <h1>Dashboard</h1>
+            <span class="last-updated">Last updated: @_lastUpdated.ToString("HH:mm:ss")</span>
+        </div>
+        <div class="header-right">
+            <button class="btn btn-primary" @onclick="CreateNewJob">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 4v16m-8-8h16"/></svg>
+                New Job
+            </button>
+            <button class="btn btn-secondary" @onclick="RefreshDashboard">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Refresh
+            </button>
+        </div>
+    </header>
+
+    <!-- Stats Cards -->
+    <section class="stats-grid">
+        <StatsCard
+            Title="Active Jobs"
+            Value="@_stats.ActiveJobs.ToString()"
+            Change="@_stats.ActiveJobsChange"
+            Icon="play-circle"
+            Color="blue" />
+
+        <StatsCard
+            Title="Completed Today"
+            Value="@_stats.CompletedToday.ToString()"
+            Change="@_stats.CompletedTodayChange"
+            Icon="check-circle"
+            Color="green" />
+
+        <StatsCard
+            Title="Success Rate"
+            Value="@_stats.SuccessRate.ToString("P1")"
+            Change="@_stats.SuccessRateChange"
+            Icon="trending-up"
+            Color="purple" />
+
+        <StatsCard
+            Title="LLM Tokens Used"
+            Value="@FormatTokens(_stats.TokensUsedToday)"
+            Change="@_stats.TokensChange"
+            Icon="zap"
+            Color="amber" />
+    </section>
+
+    <!-- Main Content Grid -->
+    <div class="content-grid">
+        <!-- Active Jobs -->
+        <section class="card active-jobs">
+            <div class="card-header">
+                <h2>Active Jobs</h2>
+                <a href="/jobs" class="view-all">View all</a>
+            </div>
+            <div class="card-content">
+                @if (_activeJobs.Count == 0)
+                {
+                    <div class="empty-state">
+                        <svg class="empty-icon" viewBox="0 0 24 24">
+                            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                        <p>No active jobs</p>
+                        <button class="btn btn-primary btn-sm" @onclick="CreateNewJob">Create Job</button>
+                    </div>
+                }
+                else
+                {
+                    <div class="job-list">
+                        @foreach (var job in _activeJobs.Take(5))
+                        {
+                            <JobCard Job="@job" OnClick="() => ViewJob(job.Id)" />
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- System Health -->
+        <section class="card system-health">
+            <div class="card-header">
+                <h2>System Health</h2>
+                <span class="status @(_health.IsHealthy ? "healthy" : "unhealthy")">
+                    @(_health.IsHealthy ? "Healthy" : "Issues Detected")
+                </span>
+            </div>
+            <div class="card-content">
+                <div class="health-items">
+                    @foreach (var item in _health.Components)
+                    {
+                        <HealthIndicator Name="@item.Name" Status="@item.Status" Details="@item.Details" />
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="card recent-activity">
+            <div class="card-header">
+                <h2>Recent Activity</h2>
+            </div>
+            <div class="card-content">
+                <div class="activity-timeline">
+                    @foreach (var activity in _recentActivity.Take(10))
+                    {
+                        <ActivityItem
+                            Type="@activity.Type"
+                            Message="@activity.Message"
+                            Timestamp="@activity.Timestamp"
+                            JobId="@activity.JobId" />
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="card quick-actions">
+            <div class="card-header">
+                <h2>Quick Actions</h2>
+            </div>
+            <div class="card-content">
+                <div class="action-grid">
+                    <QuickActionButton
+                        Title="Create Job"
+                        Description="Start a new autonomous task"
+                        Icon="plus-circle"
+                        OnClick="CreateNewJob" />
+
+                    <QuickActionButton
+                        Title="Chat with RAG"
+                        Description="Query your documents"
+                        Icon="message-circle"
+                        OnClick="() => Navigation.NavigateTo('/chat')" />
+
+                    <QuickActionButton
+                        Title="Multi-Agent"
+                        Description="Start agent collaboration"
+                        Icon="users"
+                        OnClick="() => Navigation.NavigateTo('/agents')" />
+
+                    <QuickActionButton
+                        Title="Manage Plugins"
+                        Description="Configure integrations"
+                        Icon="puzzle"
+                        OnClick="() => Navigation.NavigateTo('/plugins')" />
+                </div>
+            </div>
+        </section>
+
+        <!-- Performance Chart -->
+        <section class="card performance-chart">
+            <div class="card-header">
+                <h2>Job Performance</h2>
+                <div class="chart-controls">
+                    <select @bind="_chartPeriod" class="chart-period-select">
+                        <option value="24h">Last 24 Hours</option>
+                        <option value="7d">Last 7 Days</option>
+                        <option value="30d">Last 30 Days</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-content">
+                <PerformanceChart Data="@_performanceData" Period="@_chartPeriod" />
+            </div>
+        </section>
+
+        <!-- Agent Status -->
+        <section class="card agent-status">
+            <div class="card-header">
+                <h2>Agents</h2>
+                <a href="/agents" class="view-all">Manage</a>
+            </div>
+            <div class="card-content">
+                <div class="agent-list">
+                    @foreach (var agent in _agents.Take(4))
+                    {
+                        <AgentStatusCard
+                            Name="@agent.Name"
+                            Status="@agent.Status"
+                            TasksCompleted="@agent.TasksCompleted"
+                            AverageResponseTime="@agent.AverageResponseTime" />
+                    }
+                </div>
+            </div>
+        </section>
+
+        <!-- Resource Usage -->
+        <section class="card resource-usage">
+            <div class="card-header">
+                <h2>Resource Usage</h2>
+            </div>
+            <div class="card-content">
+                <div class="resource-meters">
+                    <ResourceMeter
+                        Label="CPU"
+                        Value="@_resources.CpuUsage"
+                        Max="100"
+                        Unit="%" />
+
+                    <ResourceMeter
+                        Label="Memory"
+                        Value="@_resources.MemoryUsedMb"
+                        Max="@_resources.MemoryTotalMb"
+                        Unit="MB" />
+
+                    <ResourceMeter
+                        Label="API Budget"
+                        Value="@_resources.ApiBudgetUsed"
+                        Max="@_resources.ApiBudgetTotal"
+                        Unit="$" />
+
+                    <ResourceMeter
+                        Label="Queue Depth"
+                        Value="@_resources.QueueDepth"
+                        Max="@_resources.QueueCapacity"
+                        Unit="msgs" />
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    private DashboardStats _stats = new();
+    private SystemHealth _health = new();
+    private List<JobSummary> _activeJobs = new();
+    private List<ActivityEvent> _recentActivity = new();
+    private List<AgentInfo> _agents = new();
+    private ResourceUsage _resources = new();
+    private List<PerformanceDataPoint> _performanceData = new();
+    private string _chartPeriod = "24h";
+    private DateTimeOffset _lastUpdated = DateTimeOffset.UtcNow;
+    private Timer? _refreshTimer;
+    private CancellationTokenSource _cts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+
+        // Auto-refresh every 30 seconds
+        _refreshTimer = new Timer(async _ =>
+        {
+            await LoadDashboardData();
+            await InvokeAsync(StateHasChanged);
+        }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+    }
+
+    private async Task LoadDashboardData()
+    {
+        try
+        {
+            var tasks = new[]
+            {
+                LoadStats(),
+                LoadHealth(),
+                LoadActiveJobs(),
+                LoadRecentActivity(),
+                LoadAgents(),
+                LoadResources(),
+                LoadPerformanceData()
+            };
+
+            await Task.WhenAll(tasks);
+            _lastUpdated = DateTimeOffset.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading dashboard: {ex.Message}");
+        }
+    }
+
+    private async Task LoadStats()
+    {
+        _stats = await DashboardService.GetStatsAsync(_cts.Token);
+    }
+
+    private async Task LoadHealth()
+    {
+        _health = await DashboardService.GetHealthAsync(_cts.Token);
+    }
+
+    private async Task LoadActiveJobs()
+    {
+        _activeJobs = await JobService.GetActiveJobsAsync(_cts.Token);
+    }
+
+    private async Task LoadRecentActivity()
+    {
+        _recentActivity = await DashboardService.GetRecentActivityAsync(20, _cts.Token);
+    }
+
+    private async Task LoadAgents()
+    {
+        _agents = await DashboardService.GetAgentStatusAsync(_cts.Token);
+    }
+
+    private async Task LoadResources()
+    {
+        _resources = await DashboardService.GetResourceUsageAsync(_cts.Token);
+    }
+
+    private async Task LoadPerformanceData()
+    {
+        _performanceData = await DashboardService.GetPerformanceDataAsync(_chartPeriod, _cts.Token);
+    }
+
+    private async Task RefreshDashboard()
+    {
+        await LoadDashboardData();
+    }
+
+    private void CreateNewJob()
+    {
+        Navigation.NavigateTo("/jobs/new");
+    }
+
+    private void ViewJob(string jobId)
+    {
+        Navigation.NavigateTo($"/jobs/{jobId}");
+    }
+
+    private static string FormatTokens(long tokens)
+    {
+        return tokens switch
+        {
+            >= 1_000_000 => $"{tokens / 1_000_000.0:F1}M",
+            >= 1_000 => $"{tokens / 1_000.0:F1}K",
+            _ => tokens.ToString()
+        };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _cts.Cancel();
+        if (_refreshTimer is not null)
+        {
+            await _refreshTimer.DisposeAsync();
+        }
+    }
+}

@@ -1,0 +1,33 @@
+<Project Sdk="WixToolset.Sdk/4.0.4">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <ProductVersion>1.0.0</ProductVersion>
+    <DefaultLanguage>1033</DefaultLanguage>
+    <OutputName>LaboMax-$(ProductVersion)-x64</OutputName>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Build configuration -->
+    <ProjectDir>$(MSBuildProjectDirectory)\</ProjectDir>
+    <BuildDir>$(MSBuildProjectDirectory)\..\..\publish\win-x64\</BuildDir>
+    <DefineConstants>ProjectDir=$(ProjectDir);BuildDir=$(BuildDir);Version=$(ProductVersion)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="LaboMax.wxs" />
+    <Compile Include="UI\InstallDirDlg.wxs" />
+    <Compile Include="UI\WelcomeDlg.wxs" />
+    <Compile Include="UI\FeaturesDlg.wxs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="assets\**\*" />
+    <Content Include="license.rtf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="4.0.4" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="4.0.4" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LaboMax Windows Installer (WiX 4.0)
+  Builds MSI package for Windows installation
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="LaboMax"
+           Manufacturer="LaboMax Inc."
+           Version="1.0.0.0"
+           UpgradeCode="A1B2C3D4-E5F6-7890-ABCD-EF1234567890"
+           Scope="perMachine"
+           Language="1033">
+
+    <SummaryInformation Keywords="Installer"
+                        Description="LaboMax Autonomous Work Automation Agent"
+                        Manufacturer="LaboMax Inc." />
+
+    <!-- Upgrade logic -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."
+                  AllowSameVersionUpgrades="yes" />
+
+    <!-- Media -->
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Features -->
+    <Feature Id="ProductFeature" Title="LaboMax" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentGroupRef Id="DesktopShortcuts" />
+      <ComponentGroupRef Id="StartMenuShortcuts" />
+    </Feature>
+
+    <!-- UI -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.ProjectDir)\license.rtf" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.ProjectDir)\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.ProjectDir)\dialog.bmp" />
+
+    <!-- Properties -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="ARPPRODUCTICON" Value="LaboMax.ico" />
+    <Property Id="ARPHELPLINK" Value="https://labomax.io/support" />
+    <Property Id="ARPURLINFOABOUT" Value="https://labomax.io" />
+
+    <!-- Launch conditions -->
+    <Launch Condition="Installed OR (VersionNT64 >= 603)"
+            Message="LaboMax requires Windows 8.1 or later." />
+
+    <!-- Install location -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="LaboMax">
+        <Directory Id="BinFolder" Name="bin" />
+        <Directory Id="PluginsFolder" Name="plugins" />
+        <Directory Id="DataFolder" Name="data" />
+        <Directory Id="LogsFolder" Name="logs" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="LaboMax" />
+    </StandardDirectory>
+
+  </Package>
+
+  <!-- Components -->
+  <Fragment>
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <!-- Main executable -->
+      <Component Id="MainExecutable" Guid="*">
+        <File Id="LaboMaxExe" Source="$(var.BuildDir)\LaboMax.exe" KeyPath="yes">
+          <Shortcut Id="LaboMaxExeShortcut"
+                    Name="LaboMax"
+                    Description="LaboMax Autonomous Agent"
+                    Directory="ApplicationProgramsFolder"
+                    Advertise="yes"
+                    Icon="LaboMax.ico" />
+        </File>
+        <ServiceInstall Id="LaboMaxService"
+                        Name="LaboMax"
+                        DisplayName="LaboMax Agent Service"
+                        Description="LaboMax Autonomous Work Automation Service"
+                        Start="auto"
+                        Type="ownProcess"
+                        ErrorControl="normal"
+                        Account="LocalSystem" />
+        <ServiceControl Id="LaboMaxServiceControl"
+                        Name="LaboMax"
+                        Start="install"
+                        Stop="both"
+                        Remove="uninstall"
+                        Wait="yes" />
+      </Component>
+
+      <!-- Core DLLs -->
+      <Component Id="CoreDlls" Guid="*">
+        <File Id="LaboMaxCoreDll" Source="$(var.BuildDir)\LaboMax.Core.dll" />
+        <File Id="LaboMaxSharedDll" Source="$(var.BuildDir)\LaboMax.Shared.dll" />
+        <File Id="LaboMaxSdkDll" Source="$(var.BuildDir)\LaboMax.SDK.dll" />
+      </Component>
+
+      <!-- Configuration -->
+      <Component Id="ConfigFiles" Guid="*">
+        <File Id="AppSettings" Source="$(var.BuildDir)\appsettings.json" />
+        <File Id="AppSettingsProduction" Source="$(var.BuildDir)\appsettings.Production.json" />
+      </Component>
+
+      <!-- Icon -->
+      <Component Id="IconComponent" Guid="*">
+        <File Id="LaboMaxIco" Source="$(var.ProjectDir)\assets\LaboMax.ico" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Desktop shortcut -->
+    <ComponentGroup Id="DesktopShortcuts" Directory="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="*">
+        <Shortcut Id="DesktopShortcut"
+                  Name="LaboMax"
+                  Description="LaboMax Autonomous Agent"
+                  Target="[INSTALLFOLDER]LaboMax.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="LaboMax.ico" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\LaboMax"
+                       Name="DesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Start menu shortcuts -->
+    <ComponentGroup Id="StartMenuShortcuts" Directory="ApplicationProgramsFolder">
+      <Component Id="StartMenuShortcut" Guid="*">
+        <Shortcut Id="StartMenuShortcut"
+                  Name="LaboMax"
+                  Description="LaboMax Autonomous Agent"
+                  Target="[INSTALLFOLDER]LaboMax.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="LaboMax.ico" />
+        <Shortcut Id="UninstallShortcut"
+                  Name="Uninstall LaboMax"
+                  Target="[SystemFolder]msiexec.exe"
+                  Arguments="/x [ProductCode]" />
+        <RemoveFolder Id="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\LaboMax"
+                       Name="StartMenuShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Icon definition -->
+    <Icon Id="LaboMax.ico" SourceFile="$(var.ProjectDir)\assets\LaboMax.ico" />
+  </Fragment>
+
+</Wix>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>LaboMax.Plugins.Browser</RootNamespace>
+    <AssemblyName>LaboMax.Plugins.Browser</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LaboMax.SDK\LaboMax.SDK.csproj" />
+    <ProjectReference Include="..\LaboMax.Shared\LaboMax.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+</Project>

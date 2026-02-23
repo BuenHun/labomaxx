@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>LaboMax.Shared</RootNamespace>
+    <AssemblyName>LaboMax.Shared</AssemblyName>
+    <Description>LaboMax shared types, utilities, and contracts</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" />
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+</Project>

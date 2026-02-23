@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LaboMax Custom Welcome Dialog
+  Modern Adobe-style installation experience
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Fragment>
+    <UI>
+      <!-- Custom Welcome Dialog -->
+      <Dialog Id="WelcomeDlg" Width="370" Height="270" Title="!(loc.WelcomeDlg_Title)">
+        <!-- Background bitmap -->
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234"
+                 TabSkip="no" Text="!(loc.WelcomeDlgBitmap)" />
+
+        <!-- Welcome title -->
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="60"
+                 Transparent="yes" NoPrefix="yes">
+          <Text>{\WixUI_Font_Bigger}Welcome to the LaboMax Setup Wizard</Text>
+        </Control>
+
+        <!-- Description text -->
+        <Control Id="Description" Type="Text" X="135" Y="70" Width="220" Height="80"
+                 Transparent="yes" NoPrefix="yes">
+          <Text>LaboMax is an intelligent autonomous work automation agent powered by AI.
+
+This wizard will guide you through the installation of LaboMax on your computer.
+
+Click Next to continue or Cancel to exit Setup.</Text>
+        </Control>
+
+        <!-- Version info -->
+        <Control Id="VersionLabel" Type="Text" X="135" Y="160" Width="220" Height="20"
+                 Transparent="yes" NoPrefix="yes">
+          <Text>{\WixUI_Font_Small}Version [ProductVersion]</Text>
+        </Control>
+
+        <!-- Bottom line -->
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+
+        <!-- Buttons -->
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17"
+                 Default="yes" Text="!(loc.WixUINext)">
+          <Publish Event="NewDialog" Value="LicenseAgreementDlg" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17"
+                 Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+    </UI>
+  </Fragment>
+
+</Wix>

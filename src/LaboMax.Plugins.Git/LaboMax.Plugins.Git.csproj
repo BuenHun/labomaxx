@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>LaboMax.Plugins.Git</RootNamespace>
+    <Description>Git version control plugin for LaboMax</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LaboMax.Shared\LaboMax.Shared.csproj" />
+    <ProjectReference Include="..\LaboMax.SDK\LaboMax.SDK.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "LaboMax.Core": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "applicationUrl": "https://localhost:5001;http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "LABOMAX_ENV": "Development",
+        "LABOMAX_LOG_LEVEL": "Debug"
+      }
+    },
+    "LaboMax.Core (Low-spec)": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "swagger",
+      "applicationUrl": "https://localhost:5001;http://localhost:5000",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "LABOMAX_ENV": "Development",
+        "LABOMAX_LOG_LEVEL": "Warning",
+        "LABOMAX_LOW_SPEC_MODE": "true"
+      }
+    }
+  }
+}

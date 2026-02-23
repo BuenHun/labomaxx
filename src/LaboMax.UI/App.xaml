@@ -1,0 +1,11 @@
+<Application x:Class="LaboMax.UI.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="Views/MainWindow.xaml">
+    <Application.Resources>
+        <SolidColorBrush x:Key="LaboMaxAccentBrush" Color="#0078D4"/>
+        <SolidColorBrush x:Key="LaboMaxSuccessBrush" Color="#107C10"/>
+        <SolidColorBrush x:Key="LaboMaxWarningBrush" Color="#FFB900"/>
+        <SolidColorBrush x:Key="LaboMaxErrorBrush" Color="#E81123"/>
+    </Application.Resources>
+</Application>

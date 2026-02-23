@@ -1,0 +1,723 @@
+openapi: 3.1.0
+info:
+  title: LaboMax API
+  description: |
+    LaboMax Autonomous Work Agent API
+
+    ## Overview
+    LaboMax provides an enterprise-grade autonomous work automation system with:
+    - Multi-LLM orchestration
+    - DAG-based workflow execution
+    - Zero Trust security
+    - Safety budget controls
+
+    ## Authentication
+    All endpoints require Bearer token authentication:
+    ```
+    Authorization: Bearer <token>
+    ```
+
+    ## Error Handling
+    All errors follow RFC 7807 Problem Details format.
+  version: 1.0.0
+  contact:
+    name: LaboMax Support
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:5000
+    description: Development server
+  - url: https://api.labomax.local
+    description: Production server
+
+tags:
+  - name: Jobs
+    description: Job management operations
+  - name: Health
+    description: Health and monitoring
+  - name: Safety
+    description: Safety budget and controls
+  - name: Plugins
+    description: Plugin management
+
+security:
+  - BearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Returns the health status of the service and its dependencies
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service is unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+
+  /health/ready:
+    get:
+      tags:
+        - Health
+      summary: Readiness check
+      description: Returns whether the service is ready to accept traffic
+      operationId: getReadiness
+      security: []
+      responses:
+        '200':
+          description: Service is ready
+        '503':
+          description: Service is not ready
+
+  /health/live:
+    get:
+      tags:
+        - Health
+      summary: Liveness check
+      description: Returns whether the service is alive
+      operationId: getLiveness
+      security: []
+      responses:
+        '200':
+          description: Service is alive
+
+  /api/v1/jobs:
+    get:
+      tags:
+        - Jobs
+      summary: List jobs
+      description: Returns a paginated list of jobs
+      operationId: listJobs
+      parameters:
+        - name: status
+          in: query
+          description: Filter by job status
+          schema:
+            $ref: '#/components/schemas/JobStatus'
+        - name: limit
+          in: query
+          description: Maximum number of items to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          description: Cursor for pagination
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of jobs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Jobs
+      summary: Create a new job
+      description: Creates a new job with the specified goal
+      operationId: createJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateJobRequest'
+      responses:
+        '201':
+          description: Job created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '202':
+          description: Job accepted for processing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/jobs/{jobId}:
+    get:
+      tags:
+        - Jobs
+      summary: Get job by ID
+      description: Returns the details of a specific job
+      operationId: getJob
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Job details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Jobs
+      summary: Cancel a job
+      description: Cancels a running or pending job
+      operationId: cancelJob
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '204':
+          description: Job cancelled successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Job cannot be cancelled (already completed/failed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+
+  /api/v1/jobs/{jobId}/steps:
+    get:
+      tags:
+        - Jobs
+      summary: Get job steps
+      description: Returns the execution steps for a job
+      operationId: getJobSteps
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: List of job steps
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StepResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/safety/budget:
+    get:
+      tags:
+        - Safety
+      summary: Get safety budget status
+      description: Returns the current safety budget status for all risk levels
+      operationId: getBudgetStatus
+      responses:
+        '200':
+          description: Budget status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SafetyBudgetStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/safety/budget/history:
+    get:
+      tags:
+        - Safety
+      summary: Get budget usage history
+      description: Returns the history of budget usage
+      operationId: getBudgetHistory
+      parameters:
+        - name: since
+          in: query
+          description: Start time for history
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: Budget usage history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BudgetUsageEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/plugins:
+    get:
+      tags:
+        - Plugins
+      summary: List installed plugins
+      description: Returns a list of all installed plugins
+      operationId: listPlugins
+      responses:
+        '200':
+          description: List of plugins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PluginInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/plugins/{pluginId}/health:
+    get:
+      tags:
+        - Plugins
+      summary: Get plugin health
+      description: Returns the health status of a specific plugin
+      operationId: getPluginHealth
+      parameters:
+        - name: pluginId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Plugin health status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginHealthStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /metrics:
+    get:
+      tags:
+        - Health
+      summary: Prometheus metrics
+      description: Returns metrics in Prometheus format
+      operationId: getMetrics
+      security: []
+      responses:
+        '200':
+          description: Prometheus metrics
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      description: Unique job identifier
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+  schemas:
+    ProblemDetails:
+      type: object
+      description: RFC 7807 Problem Details
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          description: Machine-readable error code
+      required:
+        - title
+        - status
+
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        version:
+          type: string
+        uptime:
+          type: number
+          description: Uptime in seconds
+        checks:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/HealthCheck'
+      required:
+        - status
+
+    HealthCheck:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, warning, error]
+        message:
+          type: string
+        responseTime:
+          type: number
+          description: Response time in milliseconds
+
+    CreateJobRequest:
+      type: object
+      properties:
+        goal:
+          $ref: '#/components/schemas/Goal'
+        options:
+          $ref: '#/components/schemas/JobOptions'
+      required:
+        - goal
+
+    Goal:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: Natural language description of the goal
+        context:
+          type: object
+          additionalProperties: true
+          description: Additional context for the goal
+      required:
+        - description
+
+    JobOptions:
+      type: object
+      properties:
+        maxSteps:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        timeout:
+          type: integer
+          description: Timeout in seconds
+          minimum: 1
+          maximum: 3600
+          default: 300
+        priority:
+          type: string
+          enum: [low, normal, high]
+          default: normal
+
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        goal:
+          $ref: '#/components/schemas/Goal'
+        status:
+          $ref: '#/components/schemas/JobStatus'
+        plan:
+          $ref: '#/components/schemas/PlanGraph'
+        currentStep:
+          type: integer
+        totalSteps:
+          type: integer
+        progress:
+          type: number
+          minimum: 0
+          maximum: 1
+        error:
+          $ref: '#/components/schemas/Error'
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - goal
+        - status
+        - createdAt
+
+    JobStatus:
+      type: string
+      enum:
+        - pending
+        - planning
+        - running
+        - paused
+        - completed
+        - failed
+        - cancelled
+
+    PlanGraph:
+      type: object
+      properties:
+        description:
+          type: string
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanStep'
+        dependencies:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    PlanStep:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        pluginId:
+          type: string
+        actionName:
+          type: string
+        input:
+          type: object
+        risk:
+          $ref: '#/components/schemas/RiskLevel'
+        canRunParallel:
+          type: boolean
+
+    StepResult:
+      type: object
+      properties:
+        stepId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/StepStatus'
+        output:
+          type: object
+        error:
+          $ref: '#/components/schemas/Error'
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        duration:
+          type: string
+          description: ISO 8601 duration
+        attemptNumber:
+          type: integer
+
+    StepStatus:
+      type: string
+      enum:
+        - pending
+        - running
+        - completed
+        - failed
+        - skipped
+
+    RiskLevel:
+      type: string
+      enum:
+        - low
+        - medium
+        - high
+        - critical
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+
+    JobListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Job'
+        nextCursor:
+          type: string
+        totalCount:
+          type: integer
+
+    SafetyBudgetStatus:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        budgets:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/BudgetInfo'
+      required:
+        - date
+        - budgets
+
+    BudgetInfo:
+      type: object
+      properties:
+        total:
+          type: integer
+        used:
+          type: integer
+        remaining:
+          type: integer
+      required:
+        - total
+        - used
+        - remaining
+
+    BudgetUsageEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        riskLevel:
+          $ref: '#/components/schemas/RiskLevel'
+        amount:
+          type: integer
+        reason:
+          type: string
+        jobId:
+          type: string
+          format: uuid
+
+    PluginInfo:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        description:
+          type: string
+        author:
+          type: string
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PluginAction'
+
+    PluginAction:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        riskLevel:
+          $ref: '#/components/schemas/RiskLevel'
+
+    PluginHealthStatus:
+      type: object
+      properties:
+        pluginId:
+          type: string
+        state:
+          type: string
+          enum: [stopped, starting, running, stopping, failed]
+        lastHeartbeat:
+          type: string
+          format: date-time
+        activeExecutions:
+          type: integer
+        totalExecutions:
+          type: integer
+        failedExecutions:
+          type: integer
+        averageExecutionTime:
+          type: string
+          description: ISO 8601 duration

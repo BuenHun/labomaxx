@@ -1,0 +1,243 @@
+syntax = "proto3";
+
+option csharp_namespace = "LaboMax.Core.Grpc";
+
+package labomax;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+
+// Main LaboMax Core service
+service LabomaxCore {
+  // Job management
+  rpc SubmitGoal(GoalRequest) returns (GoalResponse);
+  rpc GetJobStatus(JobIdRequest) returns (JobStatusResponse);
+  rpc CancelJob(JobIdRequest) returns (CancelResponse);
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+
+  // Event streaming
+  rpc SubscribeEvents(EventFilter) returns (stream Event);
+
+  // Settings
+  rpc GetSettings(GetSettingsRequest) returns (SettingsResponse);
+  rpc UpdateSettings(UpdateSettingsRequest) returns (UpdateResponse);
+
+  // Health
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+  rpc GetMetrics(GetMetricsRequest) returns (MetricsResponse);
+}
+
+// Goal submission
+message GoalRequest {
+  string description = 1;
+  string context = 2;
+  GoalPriority priority = 3;
+  repeated string preferred_plugins = 4;
+  google.protobuf.Struct metadata = 5;
+  google.protobuf.Timestamp deadline = 6;
+}
+
+enum GoalPriority {
+  PRIORITY_UNSPECIFIED = 0;
+  PRIORITY_LOW = 1;
+  PRIORITY_NORMAL = 2;
+  PRIORITY_HIGH = 3;
+  PRIORITY_URGENT = 4;
+}
+
+message GoalResponse {
+  string job_id = 1;
+  string trace_id = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+// Job status
+message JobIdRequest {
+  string job_id = 1;
+}
+
+message JobStatusResponse {
+  string job_id = 1;
+  JobStatus status = 2;
+  PlanGraph plan = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  Error error = 7;
+  google.protobuf.Struct output = 8;
+  repeated StepResult step_results = 9;
+}
+
+enum JobStatus {
+  JOB_STATUS_UNSPECIFIED = 0;
+  JOB_STATUS_PENDING = 1;
+  JOB_STATUS_PLANNING = 2;
+  JOB_STATUS_RUNNING = 3;
+  JOB_STATUS_PAUSED = 4;
+  JOB_STATUS_COMPLETED = 5;
+  JOB_STATUS_FAILED = 6;
+  JOB_STATUS_CANCELLED = 7;
+  JOB_STATUS_ROLLING_BACK = 8;
+}
+
+message CancelResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message ListJobsRequest {
+  repeated JobStatus statuses = 1;
+  int32 limit = 2;
+  int32 offset = 3;
+}
+
+message ListJobsResponse {
+  repeated JobStatusResponse jobs = 1;
+  int32 total_count = 2;
+}
+
+// Plan Graph
+message PlanGraph {
+  repeated PlanStep steps = 1;
+  map<string, StepDependencies> dependencies = 2;
+  string description = 3;
+  int64 estimated_duration_ms = 4;
+}
+
+message StepDependencies {
+  repeated string step_ids = 1;
+}
+
+message PlanStep {
+  string id = 1;
+  string name = 2;
+  string plugin_id = 3;
+  string action_name = 4;
+  google.protobuf.Struct input = 5;
+  RiskLevel risk = 6;
+  RetryPolicy retry_policy = 7;
+  string rollback_action_name = 8;
+  google.protobuf.Struct rollback_input = 9;
+  int64 timeout_ms = 10;
+  bool can_run_parallel = 11;
+}
+
+enum RiskLevel {
+  RISK_UNSPECIFIED = 0;
+  RISK_LOW = 1;
+  RISK_MEDIUM = 2;
+  RISK_HIGH = 3;
+  RISK_CRITICAL = 4;
+}
+
+message RetryPolicy {
+  int32 max_attempts = 1;
+  int64 initial_delay_ms = 2;
+  double backoff_multiplier = 3;
+  int64 max_delay_ms = 4;
+  bool add_jitter = 5;
+}
+
+message StepResult {
+  string step_id = 1;
+  StepStatus status = 2;
+  google.protobuf.Struct output = 3;
+  Error error = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  int32 attempt_number = 7;
+}
+
+enum StepStatus {
+  STEP_STATUS_UNSPECIFIED = 0;
+  STEP_STATUS_PENDING = 1;
+  STEP_STATUS_RUNNING = 2;
+  STEP_STATUS_COMPLETED = 3;
+  STEP_STATUS_FAILED = 4;
+  STEP_STATUS_SKIPPED = 5;
+  STEP_STATUS_ROLLED_BACK = 6;
+}
+
+// Error
+message Error {
+  string code = 1;
+  string message = 2;
+  string category = 3;
+  google.protobuf.Struct details = 4;
+  Error inner_error = 5;
+  string trace_id = 6;
+}
+
+// Event streaming
+message EventFilter {
+  repeated string event_types = 1;
+  string job_id = 2;
+  string plugin_id = 3;
+}
+
+message Event {
+  string id = 1;
+  string event_type = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  string source = 4;
+  google.protobuf.Struct payload = 5;
+  string job_id = 6;
+  string step_id = 7;
+  string trace_id = 8;
+}
+
+// Settings
+message GetSettingsRequest {}
+
+message SettingsResponse {
+  google.protobuf.Struct settings = 1;
+}
+
+message UpdateSettingsRequest {
+  google.protobuf.Struct settings = 1;
+}
+
+message UpdateResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// Health
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  HealthState status = 1;
+  string version = 2;
+  int64 uptime_seconds = 3;
+  map<string, ComponentHealth> checks = 4;
+  google.protobuf.Timestamp timestamp = 5;
+}
+
+enum HealthState {
+  HEALTH_UNSPECIFIED = 0;
+  HEALTH_HEALTHY = 1;
+  HEALTH_DEGRADED = 2;
+  HEALTH_UNHEALTHY = 3;
+}
+
+message ComponentHealth {
+  HealthState status = 1;
+  string description = 2;
+  int64 response_time_ms = 3;
+  google.protobuf.Struct data = 4;
+  string error = 5;
+}
+
+message GetMetricsRequest {}
+
+message MetricsResponse {
+  double cpu_percent = 1;
+  int64 memory_used_bytes = 2;
+  int64 memory_total_bytes = 3;
+  int64 disk_used_bytes = 4;
+  int64 disk_total_bytes = 5;
+  int32 active_threads = 6;
+  int32 pending_jobs = 7;
+  int32 running_jobs = 8;
+  google.protobuf.Timestamp timestamp = 9;
+}

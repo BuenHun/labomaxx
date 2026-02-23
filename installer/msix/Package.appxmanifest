@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  LaboMax MSIX Package Manifest
+  Modern Windows App Package for Windows 10/11
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop desktop6 rescap">
+
+  <Identity
+    Name="LaboMax.Agent"
+    Publisher="CN=LaboMax Inc., O=LaboMax Inc., C=US"
+    Version="1.0.0.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>LaboMax</DisplayName>
+    <PublisherDisplayName>LaboMax Inc.</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>LaboMax - Intelligent Autonomous Work Automation Agent powered by AI</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="ko-KR" />
+    <Resource Language="ja-JP" />
+    <Resource Language="zh-CN" />
+  </Resources>
+
+  <Applications>
+    <!-- Main UI Application -->
+    <Application Id="LaboMax.UI"
+      Executable="LaboMax.UI.exe"
+      EntryPoint="Windows.FullTrustApplication">
+
+      <uap:VisualElements
+        DisplayName="LaboMax"
+        Description="AI-Powered Autonomous Work Automation"
+        BackgroundColor="#1E3A5F"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png"
+                         Square310x310Logo="Assets\Square310x310Logo.png"
+                         Square71x71Logo="Assets\Square71x71Logo.png"
+                         ShortName="LaboMax">
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo" />
+            <uap:ShowOn Tile="wide310x150Logo" />
+            <uap:ShowOn Tile="square310x310Logo" />
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#1E3A5F" />
+      </uap:VisualElements>
+
+      <!-- File type associations -->
+      <Extensions>
+        <uap:Extension Category="windows.fileTypeAssociation">
+          <uap:FileTypeAssociation Name="labomax">
+            <uap:DisplayName>LaboMax Workflow</uap:DisplayName>
+            <uap:Logo>Assets\FileIcon.png</uap:Logo>
+            <uap:SupportedFileTypes>
+              <uap:FileType>.lmx</uap:FileType>
+              <uap:FileType>.labomax</uap:FileType>
+            </uap:SupportedFileTypes>
+          </uap:FileTypeAssociation>
+        </uap:Extension>
+
+        <!-- Protocol handler for labomax:// URIs -->
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="labomax">
+            <uap:DisplayName>LaboMax Protocol</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+
+        <!-- App service for inter-app communication -->
+        <uap:Extension Category="windows.appService">
+          <uap:AppService Name="LaboMax.AgentService" />
+        </uap:Extension>
+
+        <!-- Startup task -->
+        <desktop:Extension Category="windows.startupTask">
+          <desktop:StartupTask TaskId="LaboMaxStartup"
+                               Enabled="false"
+                               DisplayName="LaboMax Agent" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+
+    <!-- Background Service -->
+    <Application Id="LaboMax.Service"
+      Executable="LaboMax.Core.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="LaboMax Service"
+        Description="LaboMax Background Agent Service"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png"
+        AppListEntry="none" />
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Standard capabilities -->
+    <Capability Name="internetClient" />
+    <Capability Name="internetClientServer" />
+    <Capability Name="privateNetworkClientServer" />
+
+    <!-- Restricted capabilities for full trust -->
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="allowElevation" />
+
+    <!-- Desktop capabilities -->
+    <uap3:Capability Name="backgroundMediaPlayback" />
+  </Capabilities>
+
+</Package>

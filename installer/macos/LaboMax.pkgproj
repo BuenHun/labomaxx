@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  LaboMax macOS Installer Project
+  Builds PKG installer using Packages.app or pkgbuild
+-->
+<plist version="1.0">
+<dict>
+    <key>PROJECT</key>
+    <dict>
+        <key>PROJECT_NAME</key>
+        <string>LaboMax</string>
+        <key>PROJECT_SETTINGS</key>
+        <dict>
+            <key>BUILD_PATH</key>
+            <dict>
+                <key>PATH</key>
+                <string>./build</string>
+                <key>PATH_TYPE</key>
+                <integer>1</integer>
+            </dict>
+            <key>CERTIFICATE</key>
+            <dict>
+                <key>NAME</key>
+                <string>Developer ID Installer</string>
+            </dict>
+            <key>NAME</key>
+            <string>LaboMax-${VERSION}-macOS</string>
+        </dict>
+    </dict>
+
+    <key>PROJECT_COMPONENTS</key>
+    <dict>
+        <key>PAYLOAD</key>
+        <array>
+            <dict>
+                <key>BUNDLE_ID</key>
+                <string>io.labomax.agent</string>
+                <key>PAYLOAD_ITEM</key>
+                <dict>
+                    <key>DEFAULT_INSTALL_LOCATION</key>
+                    <string>/Applications</string>
+                    <key>HIERARCHY</key>
+                    <dict>
+                        <key>CHILDREN</key>
+                        <array>
+                            <dict>
+                                <key>BUNDLE_CAN_DOWNGRADE</key>
+                                <true/>
+                                <key>BUNDLE_POSTINSTALL_PATH</key>
+                                <dict>
+                                    <key>PATH_TYPE</key>
+                                    <integer>0</integer>
+                                </dict>
+                                <key>BUNDLE_PREINSTALL_PATH</key>
+                                <dict>
+                                    <key>PATH_TYPE</key>
+                                    <integer>0</integer>
+                                </dict>
+                                <key>CHILDREN</key>
+                                <array/>
+                                <key>GID</key>
+                                <integer>80</integer>
+                                <key>PATH</key>
+                                <string>LaboMax.app</string>
+                                <key>PATH_TYPE</key>
+                                <integer>1</integer>
+                                <key>PERMISSIONS</key>
+                                <integer>493</integer>
+                                <key>TYPE</key>
+                                <integer>3</integer>
+                                <key>UID</key>
+                                <integer>0</integer>
+                            </dict>
+                        </array>
+                        <key>GID</key>
+                        <integer>80</integer>
+                        <key>PATH</key>
+                        <string>/Applications</string>
+                        <key>PATH_TYPE</key>
+                        <integer>0</integer>
+                        <key>PERMISSIONS</key>
+                        <integer>509</integer>
+                        <key>TYPE</key>
+                        <integer>1</integer>
+                        <key>UID</key>
+                        <integer>0</integer>
+                    </dict>
+                </dict>
+            </dict>
+        </array>
+    </dict>
+
+    <key>PROJECT_REQUIREMENTS</key>
+    <dict>
+        <key>LIST</key>
+        <array>
+            <dict>
+                <key>BEHAVIOR</key>
+                <integer>3</integer>
+                <key>DICTIONARY</key>
+                <dict>
+                    <key>MINIMUM_VERSION</key>
+                    <string>12.0</string>
+                </dict>
+                <key>IDENTIFIER</key>
+                <string>io.labomax.agent.installation.os</string>
+                <key>MESSAGE</key>
+                <string>LaboMax requires macOS 12.0 Monterey or later.</string>
+                <key>NAME</key>
+                <string>macOS Version</string>
+                <key>TYPE</key>
+                <integer>2</integer>
+            </dict>
+        </array>
+    </dict>
+
+    <key>PROJECT_PRESENTATION</key>
+    <dict>
+        <key>BACKGROUND</key>
+        <dict>
+            <key>ALIGNMENT</key>
+            <integer>5</integer>
+            <key>PATH</key>
+            <string>./resources/background.png</string>
+            <key>PATH_TYPE</key>
+            <integer>1</integer>
+            <key>SCALING</key>
+            <integer>1</integer>
+        </dict>
+        <key>INSTALLATION TYPE</key>
+        <dict>
+            <key>HIERARCHIES</key>
+            <dict>
+                <key>INSTALLER</key>
+                <dict>
+                    <key>LIST</key>
+                    <array>
+                        <dict>
+                            <key>CHOICE_IDENTIFIER</key>
+                            <string>io.labomax.agent</string>
+                            <key>SELECTED</key>
+                            <true/>
+                            <key>STATE</key>
+                            <integer>1</integer>
+                        </dict>
+                    </array>
+                </dict>
+            </dict>
+            <key>MODE</key>
+            <integer>0</integer>
+        </dict>
+        <key>LICENSE</key>
+        <dict>
+            <key>PATH</key>
+            <string>./resources/license.txt</string>
+            <key>PATH_TYPE</key>
+            <integer>1</integer>
+        </dict>
+        <key>README</key>
+        <dict>
+            <key>PATH</key>
+            <string>./resources/readme.txt</string>
+            <key>PATH_TYPE</key>
+            <integer>1</integer>
+        </dict>
+        <key>TITLE</key>
+        <dict>
+            <key>LOCALIZATIONS</key>
+            <array>
+                <dict>
+                    <key>LANGUAGE</key>
+                    <string>English</string>
+                    <key>VALUE</key>
+                    <string>LaboMax Autonomous Agent</string>
+                </dict>
+            </array>
+        </dict>
+    </dict>
+</dict>
+</plist>

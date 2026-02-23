@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_NOLOGO: true
+
+jobs:
+  build-and-publish:
+    name: Build & Publish
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Get version from tag
+      id: get_version
+      run: |
+        $version = "${{ github.ref_name }}".TrimStart('v')
+        echo "VERSION=$version" >> $env:GITHUB_OUTPUT
+      shell: pwsh
+
+    - name: Restore dependencies
+      run: dotnet restore LaboMax.sln
+
+    - name: Build Release
+      run: dotnet build LaboMax.sln --configuration Release --no-restore /p:Version=${{ steps.get_version.outputs.VERSION }}
+
+    - name: Run Tests
+      run: dotnet test LaboMax.sln --configuration Release --no-build --verbosity normal
+
+    - name: Publish Core Service
+      run: |
+        dotnet publish src/LaboMax.Core/LaboMax.Core.csproj `
+          --configuration Release `
+          --output ./publish/core `
+          --self-contained true `
+          --runtime win-x64 `
+          /p:PublishSingleFile=true `
+          /p:Version=${{ steps.get_version.outputs.VERSION }}
+      shell: pwsh
+
+    - name: Publish Worker
+      run: |
+        dotnet publish src/LaboMax.Worker/LaboMax.Worker.csproj `
+          --configuration Release `
+          --output ./publish/worker `
+          --self-contained true `
+          --runtime win-x64 `
+          /p:PublishSingleFile=true `
+          /p:Version=${{ steps.get_version.outputs.VERSION }}
+      shell: pwsh
+
+    - name: Publish Plugin Host
+      run: |
+        dotnet publish src/LaboMax.Plugins.Host/LaboMax.Plugins.Host.csproj `
+          --configuration Release `
+          --output ./publish/plugin-host `
+          --self-contained true `
+          --runtime win-x64 `
+          /p:PublishSingleFile=true `
+          /p:Version=${{ steps.get_version.outputs.VERSION }}
+      shell: pwsh
+
+    - name: Publish UI
+      run: |
+        dotnet publish src/LaboMax.UI/LaboMax.UI.csproj `
+          --configuration Release `
+          --output ./publish/ui `
+          --runtime win-x64 `
+          /p:Version=${{ steps.get_version.outputs.VERSION }}
+      shell: pwsh
+
+    - name: Create Release Package
+      run: |
+        Compress-Archive -Path ./publish/* -DestinationPath LaboMax-${{ steps.get_version.outputs.VERSION }}-win-x64.zip
+      shell: pwsh
+
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          LaboMax-${{ steps.get_version.outputs.VERSION }}-win-x64.zip
+        generate_release_notes: true
+        draft: false
+        prerelease: ${{ contains(github.ref_name, '-') }}
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

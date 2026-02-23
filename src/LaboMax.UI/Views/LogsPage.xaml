@@ -1,0 +1,11 @@
+<Page x:Class="LaboMax.UI.Views.LogsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="#1A1A1A">
+    <Grid Margin="24">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock Text="Logs" FontSize="24" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center"/>
+            <TextBlock Text="Log viewer coming soon" Foreground="#888888" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+        </StackPanel>
+    </Grid>
+</Page>

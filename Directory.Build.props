@@ -1,0 +1,29 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Version Info -->
+    <Version>2.1.0</Version>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+    <FileVersion>2.1.0.0</FileVersion>
+    <Company>LaboMax</Company>
+    <Product>LaboMax - 24/7 Autonomous Work Automation Agent OS</Product>
+    <Copyright>Copyright (c) 2026 LaboMax</Copyright>
+
+    <!-- Code Analysis -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <WarningsAsErrors>nullable</WarningsAsErrors>
+    <!-- Suppress specific CA warnings that are too strict for this codebase -->
+    <NoWarn>$(NoWarn);CA1716;CA1711;CA1805;CA1000;CA1848;CA1001;CA1852;CA1310;CA1305;CA1822;CA1826;CA1854;CA1859;CA1707;CA1720;CA2016;CA1725;CA1866</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All"/>
+  </ItemGroup>
+</Project>

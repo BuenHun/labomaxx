@@ -1,0 +1,219 @@
+syntax = "proto3";
+
+option csharp_namespace = "LaboMax.Core.Grpc";
+
+package labomax.plugins.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/empty.proto";
+
+// Plugin management and execution service
+service PluginService {
+  // List all registered plugins
+  rpc ListPlugins(ListPluginsRequest) returns (ListPluginsResponse);
+
+  // Get plugin details
+  rpc GetPlugin(GetPluginRequest) returns (Plugin);
+
+  // Enable a plugin
+  rpc EnablePlugin(EnablePluginRequest) returns (Plugin);
+
+  // Disable a plugin
+  rpc DisablePlugin(DisablePluginRequest) returns (Plugin);
+
+  // Update plugin configuration
+  rpc UpdatePluginConfig(UpdatePluginConfigRequest) returns (Plugin);
+
+  // Get available actions for a plugin
+  rpc GetPluginActions(GetPluginActionsRequest) returns (GetPluginActionsResponse);
+
+  // Execute a plugin action
+  rpc ExecuteAction(ExecuteActionRequest) returns (ExecuteActionResponse);
+
+  // Stream action execution progress
+  rpc ExecuteActionStream(ExecuteActionRequest) returns (stream ActionProgress);
+
+  // Get plugin health status
+  rpc GetPluginHealth(GetPluginHealthRequest) returns (PluginHealth);
+
+  // Restart a plugin
+  rpc RestartPlugin(RestartPluginRequest) returns (Plugin);
+
+  // Install a plugin from registry
+  rpc InstallPlugin(InstallPluginRequest) returns (stream InstallProgress);
+
+  // Uninstall a plugin
+  rpc UninstallPlugin(UninstallPluginRequest) returns (google.protobuf.Empty);
+}
+
+message ListPluginsRequest {
+  bool enabled_only = 1;
+  repeated string capabilities = 2;
+}
+
+message ListPluginsResponse {
+  repeated Plugin plugins = 1;
+}
+
+message GetPluginRequest {
+  string plugin_id = 1;
+}
+
+message EnablePluginRequest {
+  string plugin_id = 1;
+}
+
+message DisablePluginRequest {
+  string plugin_id = 1;
+}
+
+message UpdatePluginConfigRequest {
+  string plugin_id = 1;
+  google.protobuf.Struct config = 2;
+}
+
+message GetPluginActionsRequest {
+  string plugin_id = 1;
+}
+
+message GetPluginActionsResponse {
+  repeated PluginAction actions = 1;
+}
+
+message ExecuteActionRequest {
+  string plugin_id = 1;
+  string action_id = 2;
+  google.protobuf.Struct parameters = 3;
+  string job_id = 4;
+  string step_id = 5;
+  string approval_token = 6;
+}
+
+message ExecuteActionResponse {
+  bool success = 1;
+  google.protobuf.Struct data = 2;
+  string error = 3;
+  int64 duration_ms = 4;
+}
+
+message ActionProgress {
+  string plugin_id = 1;
+  string action_id = 2;
+  ActionProgressStatus status = 3;
+  double progress = 4;  // 0.0 to 1.0
+  string message = 5;
+  google.protobuf.Struct partial_result = 6;
+}
+
+message GetPluginHealthRequest {
+  string plugin_id = 1;
+}
+
+message RestartPluginRequest {
+  string plugin_id = 1;
+}
+
+message InstallPluginRequest {
+  string plugin_uri = 1;  // Registry URI or local path
+  string version = 2;
+  bool force = 3;
+}
+
+message InstallProgress {
+  InstallProgressStatus status = 1;
+  double progress = 2;
+  string message = 3;
+  string plugin_id = 4;
+}
+
+message UninstallPluginRequest {
+  string plugin_id = 1;
+  bool remove_data = 2;
+}
+
+message Plugin {
+  string id = 1;
+  string name = 2;
+  string version = 3;
+  string description = 4;
+  string author = 5;
+  bool is_enabled = 6;
+  PluginStatus status = 7;
+  repeated string capabilities = 8;
+  google.protobuf.Struct config = 9;
+  google.protobuf.Timestamp installed_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  PluginStats stats = 12;
+}
+
+message PluginAction {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  RiskLevel risk_level = 4;
+  bool requires_approval = 5;
+  google.protobuf.Struct input_schema = 6;
+  google.protobuf.Struct output_schema = 7;
+  repeated string required_permissions = 8;
+  int64 timeout_ms = 9;
+}
+
+message PluginHealth {
+  string plugin_id = 1;
+  bool is_healthy = 2;
+  google.protobuf.Timestamp last_check = 3;
+  string last_error = 4;
+  int32 restart_count = 5;
+  int64 uptime_seconds = 6;
+  PluginResourceUsage resource_usage = 7;
+}
+
+message PluginResourceUsage {
+  int64 memory_bytes = 1;
+  double cpu_percent = 2;
+  int32 active_connections = 3;
+}
+
+message PluginStats {
+  int32 total_executions = 1;
+  int32 successful_executions = 2;
+  int32 failed_executions = 3;
+  double average_latency_ms = 4;
+}
+
+enum PluginStatus {
+  PLUGIN_STATUS_UNSPECIFIED = 0;
+  PLUGIN_STATUS_LOADING = 1;
+  PLUGIN_STATUS_RUNNING = 2;
+  PLUGIN_STATUS_STOPPED = 3;
+  PLUGIN_STATUS_ERROR = 4;
+  PLUGIN_STATUS_UPDATING = 5;
+}
+
+enum RiskLevel {
+  RISK_LEVEL_UNSPECIFIED = 0;
+  RISK_LEVEL_NONE = 1;
+  RISK_LEVEL_LOW = 2;
+  RISK_LEVEL_MEDIUM = 3;
+  RISK_LEVEL_HIGH = 4;
+  RISK_LEVEL_CRITICAL = 5;
+}
+
+enum ActionProgressStatus {
+  ACTION_PROGRESS_STATUS_UNSPECIFIED = 0;
+  ACTION_PROGRESS_STATUS_STARTED = 1;
+  ACTION_PROGRESS_STATUS_RUNNING = 2;
+  ACTION_PROGRESS_STATUS_COMPLETED = 3;
+  ACTION_PROGRESS_STATUS_FAILED = 4;
+}
+
+enum InstallProgressStatus {
+  INSTALL_PROGRESS_STATUS_UNSPECIFIED = 0;
+  INSTALL_PROGRESS_STATUS_DOWNLOADING = 1;
+  INSTALL_PROGRESS_STATUS_VERIFYING = 2;
+  INSTALL_PROGRESS_STATUS_EXTRACTING = 3;
+  INSTALL_PROGRESS_STATUS_CONFIGURING = 4;
+  INSTALL_PROGRESS_STATUS_COMPLETED = 5;
+  INSTALL_PROGRESS_STATUS_FAILED = 6;
+}

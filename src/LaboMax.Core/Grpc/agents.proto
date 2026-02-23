@@ -1,0 +1,241 @@
+syntax = "proto3";
+
+option csharp_namespace = "LaboMax.Core.Grpc";
+
+package labomax.agents.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/empty.proto";
+
+// Multi-agent orchestration service
+service AgentService {
+  // Register a new agent
+  rpc RegisterAgent(RegisterAgentRequest) returns (Agent);
+
+  // Get agent by ID
+  rpc GetAgent(GetAgentRequest) returns (Agent);
+
+  // List all agents
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse);
+
+  // Update agent configuration
+  rpc UpdateAgent(UpdateAgentRequest) returns (Agent);
+
+  // Delete an agent
+  rpc DeleteAgent(DeleteAgentRequest) returns (google.protobuf.Empty);
+
+  // Start agent collaboration session
+  rpc StartCollaboration(StartCollaborationRequest) returns (Collaboration);
+
+  // Get collaboration status
+  rpc GetCollaboration(GetCollaborationRequest) returns (Collaboration);
+
+  // Send message to agent
+  rpc SendMessage(SendMessageRequest) returns (AgentMessage);
+
+  // Stream agent conversation
+  rpc StreamConversation(StreamConversationRequest) returns (stream AgentMessage);
+
+  // Delegate task to another agent
+  rpc DelegateTask(DelegateTaskRequest) returns (DelegationResult);
+}
+
+message RegisterAgentRequest {
+  string name = 1;
+  string persona = 2;
+  string system_prompt = 3;
+  repeated string capabilities = 4;
+  repeated string allowed_tools = 5;
+  AgentConfig config = 6;
+}
+
+message AgentConfig {
+  string model = 1;
+  string provider = 2;
+  double temperature = 3;
+  int32 max_tokens = 4;
+  map<string, string> custom_params = 5;
+}
+
+message GetAgentRequest {
+  string agent_id = 1;
+}
+
+message ListAgentsRequest {
+  int32 limit = 1;
+  string cursor = 2;
+  repeated string capabilities = 3;
+}
+
+message ListAgentsResponse {
+  repeated Agent agents = 1;
+  string next_cursor = 2;
+}
+
+message UpdateAgentRequest {
+  string agent_id = 1;
+  string name = 2;
+  string persona = 3;
+  string system_prompt = 4;
+  repeated string capabilities = 5;
+  repeated string allowed_tools = 6;
+  AgentConfig config = 7;
+}
+
+message DeleteAgentRequest {
+  string agent_id = 1;
+}
+
+message Agent {
+  string id = 1;
+  string name = 2;
+  string persona = 3;
+  string system_prompt = 4;
+  repeated string capabilities = 5;
+  repeated string allowed_tools = 6;
+  AgentConfig config = 7;
+  AgentStatus status = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  AgentStats stats = 11;
+}
+
+message AgentStats {
+  int32 total_tasks = 1;
+  int32 successful_tasks = 2;
+  int32 failed_tasks = 3;
+  double average_response_time_ms = 4;
+  int32 tokens_used = 5;
+}
+
+message StartCollaborationRequest {
+  string title = 1;
+  repeated string agent_ids = 2;
+  string objective = 3;
+  google.protobuf.Struct context = 4;
+  CollaborationMode mode = 5;
+}
+
+message GetCollaborationRequest {
+  string collaboration_id = 1;
+}
+
+message Collaboration {
+  string id = 1;
+  string title = 2;
+  repeated string agent_ids = 3;
+  string objective = 4;
+  CollaborationStatus status = 5;
+  CollaborationMode mode = 6;
+  repeated AgentMessage messages = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp completed_at = 9;
+  google.protobuf.Struct result = 10;
+}
+
+message SendMessageRequest {
+  string collaboration_id = 1;
+  string agent_id = 2;
+  string content = 3;
+  repeated Attachment attachments = 4;
+}
+
+message Attachment {
+  string name = 1;
+  string type = 2;
+  bytes data = 3;
+  string url = 4;
+}
+
+message StreamConversationRequest {
+  string collaboration_id = 1;
+  bool include_history = 2;
+}
+
+message AgentMessage {
+  string id = 1;
+  string collaboration_id = 2;
+  string agent_id = 3;
+  string agent_name = 4;
+  string role = 5;  // user, assistant, system
+  string content = 6;
+  repeated ToolCall tool_calls = 7;
+  google.protobuf.Timestamp timestamp = 8;
+  MessageMetadata metadata = 9;
+}
+
+message ToolCall {
+  string id = 1;
+  string name = 2;
+  google.protobuf.Struct arguments = 3;
+  google.protobuf.Struct result = 4;
+  ToolCallStatus status = 5;
+}
+
+message MessageMetadata {
+  int32 tokens_used = 1;
+  double latency_ms = 2;
+  string model = 3;
+  double confidence = 4;
+}
+
+message DelegateTaskRequest {
+  string from_agent_id = 1;
+  string to_agent_id = 2;
+  string task_description = 3;
+  google.protobuf.Struct context = 4;
+  google.protobuf.Duration timeout = 5;
+}
+
+message DelegationResult {
+  string delegation_id = 1;
+  string from_agent_id = 2;
+  string to_agent_id = 3;
+  DelegationStatus status = 4;
+  google.protobuf.Struct result = 5;
+  string error = 6;
+  google.protobuf.Duration duration = 7;
+}
+
+enum AgentStatus {
+  AGENT_STATUS_UNSPECIFIED = 0;
+  AGENT_STATUS_IDLE = 1;
+  AGENT_STATUS_BUSY = 2;
+  AGENT_STATUS_OFFLINE = 3;
+  AGENT_STATUS_ERROR = 4;
+}
+
+enum CollaborationStatus {
+  COLLABORATION_STATUS_UNSPECIFIED = 0;
+  COLLABORATION_STATUS_ACTIVE = 1;
+  COLLABORATION_STATUS_PAUSED = 2;
+  COLLABORATION_STATUS_COMPLETED = 3;
+  COLLABORATION_STATUS_FAILED = 4;
+}
+
+enum CollaborationMode {
+  COLLABORATION_MODE_UNSPECIFIED = 0;
+  COLLABORATION_MODE_SEQUENTIAL = 1;   // Agents take turns
+  COLLABORATION_MODE_PARALLEL = 2;     // Agents work simultaneously
+  COLLABORATION_MODE_HIERARCHICAL = 3; // Lead agent delegates to others
+  COLLABORATION_MODE_DEBATE = 4;       // Agents debate/critique each other
+}
+
+enum ToolCallStatus {
+  TOOL_CALL_STATUS_UNSPECIFIED = 0;
+  TOOL_CALL_STATUS_PENDING = 1;
+  TOOL_CALL_STATUS_RUNNING = 2;
+  TOOL_CALL_STATUS_COMPLETED = 3;
+  TOOL_CALL_STATUS_FAILED = 4;
+}
+
+enum DelegationStatus {
+  DELEGATION_STATUS_UNSPECIFIED = 0;
+  DELEGATION_STATUS_PENDING = 1;
+  DELEGATION_STATUS_ACCEPTED = 2;
+  DELEGATION_STATUS_COMPLETED = 3;
+  DELEGATION_STATUS_REJECTED = 4;
+  DELEGATION_STATUS_FAILED = 5;
+}

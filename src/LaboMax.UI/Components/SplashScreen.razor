@@ -1,0 +1,105 @@
+@namespace LaboMax.UI.Components
+@inject IJSRuntime JS
+
+@if (_isVisible)
+{
+<div class="splash-screen @(_isFading ? "fade-out" : "")">
+    <div class="splash-content">
+        <!-- Logo Animation -->
+        <div class="logo-container">
+            <img src="images/logo.png" alt="LaboMax" class="splash-logo" />
+            <div class="logo-glow"></div>
+        </div>
+
+        <!-- Brand Name -->
+        <h1 class="brand-name">
+            <span class="brand-labo">Labo</span><span class="brand-max">Max</span>
+        </h1>
+
+        <!-- Tagline -->
+        <p class="tagline">Autonomous Work Automation Agent</p>
+
+        <!-- Loading Progress -->
+        <div class="loading-section">
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: @(_progress)%"></div>
+            </div>
+            <p class="loading-text">@_loadingText</p>
+        </div>
+
+        <!-- Version Info -->
+        <div class="version-info">
+            <span>Version @_version</span>
+            <span class="separator">•</span>
+            <span>@_copyright</span>
+        </div>
+    </div>
+</div>
+}
+
+@code {
+    [Parameter]
+    public EventCallback OnLoadComplete { get; set; }
+
+    [Parameter]
+    public int MinDisplayTimeMs { get; set; } = 2000;
+
+    private bool _isVisible = true;
+    private bool _isFading = false;
+    private int _progress = 0;
+    private string _loadingText = "초기화 중...";
+    private string _version = "1.0.0";
+    private string _copyright = "© 2024 LaboMax";
+
+    private readonly string[] _loadingSteps = new[]
+    {
+        "시스템 초기화 중...",
+        "데이터베이스 연결 중...",
+        "플러그인 로드 중...",
+        "LLM 프로바이더 확인 중...",
+        "에이전트 준비 중...",
+        "UI 구성 중...",
+        "완료!"
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await RunLoadingSequence();
+        }
+    }
+
+    private async Task RunLoadingSequence()
+    {
+        var startTime = DateTime.Now;
+        var stepDuration = MinDisplayTimeMs / _loadingSteps.Length;
+
+        for (int i = 0; i < _loadingSteps.Length; i++)
+        {
+            _loadingText = _loadingSteps[i];
+            _progress = (int)((i + 1) * 100.0 / _loadingSteps.Length);
+            StateHasChanged();
+
+            await Task.Delay(stepDuration);
+        }
+
+        // Ensure minimum display time
+        var elapsed = (DateTime.Now - startTime).TotalMilliseconds;
+        if (elapsed < MinDisplayTimeMs)
+        {
+            await Task.Delay((int)(MinDisplayTimeMs - elapsed));
+        }
+
+        // Fade out
+        _isFading = true;
+        StateHasChanged();
+
+        await Task.Delay(500); // Fade animation duration
+
+        _isVisible = false;
+        StateHasChanged();
+
+        await OnLoadComplete.InvokeAsync();
+    }
+}

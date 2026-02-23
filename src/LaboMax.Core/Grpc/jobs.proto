@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+option csharp_namespace = "LaboMax.Core.Grpc";
+
+package labomax.jobs.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/empty.proto";
+
+// Job management service for LaboMax autonomous agent orchestration
+service JobService {
+  // Create a new job with a goal
+  rpc CreateJob(CreateJobRequest) returns (Job);
+
+  // Get job by ID
+  rpc GetJob(GetJobRequest) returns (Job);
+
+  // List jobs with filtering
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+
+  // Cancel a running or pending job
+  rpc CancelJob(CancelJobRequest) returns (google.protobuf.Empty);
+
+  // Retry a failed job
+  rpc RetryJob(RetryJobRequest) returns (Job);
+
+  // Pause a running job
+  rpc PauseJob(PauseJobRequest) returns (Job);
+
+  // Resume a paused job
+  rpc ResumeJob(ResumeJobRequest) returns (Job);
+
+  // Get job execution steps
+  rpc GetJobSteps(GetJobStepsRequest) returns (GetJobStepsResponse);
+
+  // Stream job status updates
+  rpc WatchJob(WatchJobRequest) returns (stream JobEvent);
+
+  // Stream all job events (for dashboard)
+  rpc WatchAllJobs(WatchAllJobsRequest) returns (stream JobEvent);
+}
+
+message CreateJobRequest {
+  Goal goal = 1;
+  JobOptions options = 2;
+}
+
+message Goal {
+  string description = 1;
+  google.protobuf.Struct context = 2;
+  repeated string required_capabilities = 3;
+}
+
+message JobOptions {
+  int32 max_steps = 1;
+  google.protobuf.Duration timeout = 2;
+  string priority = 3;  // low, normal, high, critical
+  map<string, string> metadata = 4;
+  bool dry_run = 5;
+}
+
+message GetJobRequest {
+  string job_id = 1;
+}
+
+message ListJobsRequest {
+  JobStatus status = 1;
+  int32 limit = 2;
+  string cursor = 3;
+  string created_after = 4;
+  string created_before = 5;
+}
+
+message ListJobsResponse {
+  repeated Job items = 1;
+  string next_cursor = 2;
+  int32 total_count = 3;
+}
+
+message CancelJobRequest {
+  string job_id = 1;
+  string reason = 2;
+}
+
+message RetryJobRequest {
+  string job_id = 1;
+  bool from_failed_step = 2;
+}
+
+message PauseJobRequest {
+  string job_id = 1;
+}
+
+message ResumeJobRequest {
+  string job_id = 1;
+}
+
+message GetJobStepsRequest {
+  string job_id = 1;
+}
+
+message GetJobStepsResponse {
+  repeated StepResult steps = 1;
+}
+
+message WatchJobRequest {
+  string job_id = 1;
+}
+
+message WatchAllJobsRequest {
+  repeated JobStatus status_filter = 1;
+}
+
+message Job {
+  string id = 1;
+  Goal goal = 2;
+  JobStatus status = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  int32 steps_completed = 7;
+  int32 steps_total = 8;
+  string current_step = 9;
+  JobResult result = 10;
+  string error = 11;
+  map<string, string> metadata = 12;
+}
+
+message StepResult {
+  string id = 1;
+  string name = 2;
+  StepType type = 3;
+  StepStatus status = 4;
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp completed_at = 6;
+  google.protobuf.Struct input = 7;
+  google.protobuf.Struct output = 8;
+  string error = 9;
+  int32 attempt = 10;
+  string reasoning = 11;
+}
+
+message JobResult {
+  bool success = 1;
+  string summary = 2;
+  google.protobuf.Struct data = 3;
+  repeated string artifacts = 4;
+}
+
+message JobEvent {
+  string job_id = 1;
+  JobEventType type = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  Job job = 4;
+  StepResult step = 5;
+  string message = 6;
+}
+
+enum JobStatus {
+  JOB_STATUS_UNSPECIFIED = 0;
+  JOB_STATUS_PENDING = 1;
+  JOB_STATUS_RUNNING = 2;
+  JOB_STATUS_PAUSED = 3;
+  JOB_STATUS_COMPLETED = 4;
+  JOB_STATUS_FAILED = 5;
+  JOB_STATUS_CANCELLED = 6;
+}
+
+enum StepType {
+  STEP_TYPE_UNSPECIFIED = 0;
+  STEP_TYPE_REASONING = 1;
+  STEP_TYPE_TOOL_CALL = 2;
+  STEP_TYPE_HUMAN_APPROVAL = 3;
+  STEP_TYPE_SUB_AGENT = 4;
+}
+
+enum StepStatus {
+  STEP_STATUS_UNSPECIFIED = 0;
+  STEP_STATUS_PENDING = 1;
+  STEP_STATUS_RUNNING = 2;
+  STEP_STATUS_COMPLETED = 3;
+  STEP_STATUS_FAILED = 4;
+  STEP_STATUS_SKIPPED = 5;
+}
+
+enum JobEventType {
+  JOB_EVENT_TYPE_UNSPECIFIED = 0;
+  JOB_EVENT_TYPE_CREATED = 1;
+  JOB_EVENT_TYPE_STARTED = 2;
+  JOB_EVENT_TYPE_STEP_STARTED = 3;
+  JOB_EVENT_TYPE_STEP_COMPLETED = 4;
+  JOB_EVENT_TYPE_STEP_FAILED = 5;
+  JOB_EVENT_TYPE_PAUSED = 6;
+  JOB_EVENT_TYPE_RESUMED = 7;
+  JOB_EVENT_TYPE_COMPLETED = 8;
+  JOB_EVENT_TYPE_FAILED = 9;
+  JOB_EVENT_TYPE_CANCELLED = 10;
+}

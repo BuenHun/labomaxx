@@ -1,0 +1,138 @@
+version: '3.8'
+
+services:
+  # LaboMax Core API
+  labomax-core:
+    build:
+      context: .
+      dockerfile: src/LaboMax.Core/Dockerfile
+    ports:
+      - "5000:5000"
+      - "5001:5001"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=https://+:5001;http://+:5000
+      - LABOMAX_ENV=Development
+      - LABOMAX_LOG_LEVEL=Debug
+      - ConnectionStrings__DefaultConnection=Data Source=/data/labomax.db
+      - Ollama__BaseUrl=http://ollama:11434
+      - Jaeger__Endpoint=http://jaeger:4317
+    volumes:
+      - labomax-data:/data
+      - labomax-logs:/logs
+    depends_on:
+      - ollama
+    networks:
+      - labomax-network
+    restart: unless-stopped
+
+  # LaboMax Worker
+  labomax-worker:
+    build:
+      context: .
+      dockerfile: src/LaboMax.Worker/Dockerfile
+    environment:
+      - LABOMAX_ENV=Development
+      - LABOMAX_LOG_LEVEL=Debug
+      - Core__BaseUrl=http://labomax-core:5000
+    volumes:
+      - labomax-data:/data
+    depends_on:
+      - labomax-core
+    networks:
+      - labomax-network
+    restart: unless-stopped
+
+  # LaboMax UI (Blazor)
+  labomax-ui:
+    build:
+      context: .
+      dockerfile: src/LaboMax.UI/Dockerfile
+    ports:
+      - "7000:7000"
+      - "7001:7001"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=https://+:7001;http://+:7000
+      - Core__BaseUrl=http://labomax-core:5000
+    depends_on:
+      - labomax-core
+    networks:
+      - labomax-network
+    restart: unless-stopped
+
+  # Ollama (Local LLM)
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    networks:
+      - labomax-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Jaeger (Distributed Tracing)
+  jaeger:
+    image: jaegertracing/all-in-one:1.54
+    ports:
+      - "16686:16686"  # UI
+      - "4317:4317"    # OTLP gRPC
+      - "4318:4318"    # OTLP HTTP
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    networks:
+      - labomax-network
+    restart: unless-stopped
+
+  # Prometheus (Metrics)
+  prometheus:
+    image: prom/prometheus:v2.49.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.enable-lifecycle'
+    networks:
+      - labomax-network
+    restart: unless-stopped
+
+  # Grafana (Dashboards)
+  grafana:
+    image: grafana/grafana:10.3.1
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - labomax-network
+    restart: unless-stopped
+
+volumes:
+  labomax-data:
+  labomax-logs:
+  ollama-models:
+  grafana-data:
+
+networks:
+  labomax-network:
+    driver: bridge
