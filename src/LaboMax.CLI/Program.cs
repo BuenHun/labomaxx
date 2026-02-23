@@ -63,6 +63,12 @@ public static class Program
                 .WithDescription("대화형 채팅 모드")
                 .WithExample("chat")
                 .WithExample("chat", "--model", "llama3.2");
+
+            // Turbo 모드 - Claude Code 스타일 즉시 실행
+            config.AddCommand<TurboCommand>("turbo")
+                .WithDescription("터보 모드 - 확인 없이 즉시 실행")
+                .WithExample("turbo", "\"README.md 작성해줘\"")
+                .WithExample("turbo");
         });
 
         try
@@ -128,6 +134,12 @@ public static class Program
             "[aqua]chat[/]",
             "대화형 채팅 모드",
             "[dim]labomax chat[/]"
+        );
+
+        table.AddRow(
+            "[red bold]turbo[/]",
+            "터보 모드 - 즉시 실행",
+            "[dim]labomax turbo \"목표\"[/]"
         );
 
         AnsiConsole.Write(new Panel(table)
